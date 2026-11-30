@@ -36,3 +36,8 @@ server/recommendations.json
 ecosystem.config.cjs
 .dev.vars
 .env
+
+
+.wrangler/
+_worker.bundle
+functions/api/*.backup
