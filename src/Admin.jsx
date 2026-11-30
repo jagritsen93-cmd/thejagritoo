@@ -1,7 +1,6 @@
 
 import { useState, useEffect } from "react";
-const STORAGE_KEY = "thejagritoo-youtube-videos";
-const MOVIE_STORAGE_KEY = "thejagritoo-movie-diary";
+
 
 const emptyMovie = {
   title: "",
@@ -70,24 +69,35 @@ const response = await fetch("/api/recommendations", {
 
   fetchRecommendations();
 }, [activeSection, adminToken]);
-  const [videos, setVideos] = useState(() => {
-    try {
-      return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
-    } catch {
-      return [];
-    }
-  });
+  const [videos, setVideos] = useState([]);
+  const [projects, setProjects] = useState([]);
+const [projectForm, setProjectForm] = useState({
+  title: "",
+  description: "",
+  tags: "",
+  live: "",
+  github: "",
+  thumbnail: "",
+});
+  const [thumbnailUploading, setThumbnailUploading] = useState(false);
+  const [songs, setSongs] = useState([]);
+const [albums, setAlbums] = useState([]);
 
+const [musicForm, setMusicForm] = useState({
+  title: "",
+  artist: "",
+  cover: "",
+  link: "",
+  description: "",
+  year: "",
+});
+
+const [musicType, setMusicType] = useState("songs");
   const [title, setTitle] = useState("");
   const [url, setUrl] = useState("");
   const [description, setDescription] = useState("");
-const [movies, setMovies] = useState(() => {
-  try {
-    return JSON.parse(localStorage.getItem(MOVIE_STORAGE_KEY)) || [];
-  } catch {
-    return [];
-  }
-});
+  const [movies, setMovies] = useState([]);
+  const [watchlist, setWatchlist] = useState([]);
 
 const [movieForm, setMovieForm] = useState(emptyMovie);
 const [editingMovieId, setEditingMovieId] = useState(null);
@@ -95,35 +105,133 @@ const [tmdbSearch, setTmdbSearch] = useState("");
 const [tmdbLoading, setTmdbLoading] = useState(false);
 const [tmdbError, setTmdbError] = useState("");
 const [tmdbResults, setTmdbResults] = useState([]);
-const [currentlyWatching, setCurrentlyWatching] = useState(() => {
-  try {
-    return JSON.parse(
-      localStorage.getItem("thejagritoo-currently-watching")
-    ) || { title: "", year: "" };
-  } catch {
-    return { title: "", year: "" };
-  }
+const [currentlyWatching, setCurrentlyWatching] = useState({
+  title: "",
+  year: "",
 });
 
-const [currentlyListening, setCurrentlyListening] = useState(() => {
-  try {
-    return JSON.parse(
-      localStorage.getItem("thejagritoo-currently-listening")
-    ) || { title: "", artist: "" };
-  } catch {
-    return { title: "", artist: "" };
-  }
+const [currentlyListening, setCurrentlyListening] = useState({
+  title: "",
+  artist: "",
 });
-const saveCurrentlyWatching = (e) => {
+
+const [currentlyCreating, setCurrentlyCreating] = useState({
+  title: "YouTube & projects",
+  detail: "Making ideas come alive",
+});
+
+const [contentLoading, setContentLoading] = useState(false);
+const saveCurrentlyWatching = async (e) => {
   e.preventDefault();
 
-  localStorage.setItem(
-    "thejagritoo-currently-watching",
-    JSON.stringify(currentlyWatching)
-  );
+  try {
+    const response = await fetch("/api/admin/status", {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${adminToken}`,
+      },
+      body: JSON.stringify({
+        currentlyWatching,
+        currentlyListening,
+        currentlyCreating,
+      }),
+    });
 
-  alert("Currently Watching updated!");
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error || "Could not save status");
+    }
+
+    window.dispatchEvent(new Event("jagritoo-status-update"));
+    alert("Personal status saved successfully!");
+  } catch (error) {
+    alert(error.message);
+  }
 };
+
+const saveCurrentlyCreating = async (e) => {
+  e.preventDefault();
+
+  try {
+    const response = await fetch("/api/admin/status", {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${adminToken}`,
+      },
+      body: JSON.stringify({
+        currentlyWatching,
+        currentlyListening,
+        currentlyCreating,
+      }),
+    });
+
+    window.dispatchEvent(new Event("jagritoo-status-update"));
+    alert("Currently Creating status saved!");
+  } catch (error) {
+    alert(error.message);
+  }
+};
+
+ 
+useEffect(() => {
+  if (!loggedIn || !adminToken) return;
+
+  const loadContent = async () => {
+    setContentLoading(true);
+
+    try {
+     const [moviesRes, videosRes, statusRes, musicRes] = await Promise.all([
+  fetch("/api/content/movies"),
+  fetch("/api/content/videos"),
+  fetch("/api/content/status"),
+  fetch("/api/content/music"),
+]);
+
+     if (
+  !moviesRes.ok ||
+  !videosRes.ok ||
+  !statusRes.ok ||
+  !musicRes.ok
+) {
+        throw new Error("Could not load website content");
+      }
+const [moviesData, videosData, statusData, musicData, watchlistData, projectsData] = await Promise.all([
+  moviesRes.json(),
+  videosRes.json(),
+  statusRes.json(),
+  musicRes.json(),
+  fetch("/api/content/watchlist").then((res) => {
+    if (!res.ok) throw new Error("Could not load Watchlist");
+    return res.json();
+  }),
+    fetch("/api/content/projects").then((res) => {
+    if (!res.ok) throw new Error("Could not load projects");
+    return res.json();
+  }),
+]);
+
+      setMovies(moviesData);
+      setWatchlist(watchlistData);
+      setVideos(videosData);
+      setProjects(projectsData);
+      setSongs(musicData.songs || []);
+      setAlbums(musicData.albums || []);
+      setCurrentlyWatching(statusData.currentlyWatching);
+      setCurrentlyListening(statusData.currentlyListening);
+      setCurrentlyCreating(statusData.currentlyCreating);
+    } catch (error) {
+      console.error("Content loading error:", error);
+      alert("Could not load website content.");
+    } finally {
+      setContentLoading(false);
+    }
+  };
+
+  loadContent();
+}, [loggedIn, adminToken]);
   const handleLogin = async (e) => {
   e.preventDefault();
 
@@ -151,61 +259,234 @@ const saveCurrentlyWatching = (e) => {
   }
 };
 
-  const saveCurrentlyListening = (e) => {
+ const saveCurrentlyListening = async (e) => {
   e.preventDefault();
 
-  localStorage.setItem(
-    "thejagritoo-currently-listening",
-    JSON.stringify(currentlyListening)
-  );
-
-  window.dispatchEvent(
-    new CustomEvent("jagritoo-status-update", {
-      detail: {
-        type: "listening",
-        song: currentlyListening,
+  try {
+    const response = await fetch("/api/admin/status", {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${adminToken}`,
       },
-    })
-  );
+      body: JSON.stringify({
+        currentlyWatching,
+        currentlyListening,
+        currentlyCreating,
+      }),
+    });
 
-  alert("Currently Listening updated!");
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error || "Could not save status");
+    }
+
+    window.dispatchEvent(new Event("jagritoo-status-update"));
+    alert("Listening status saved successfully!");
+  } catch (error) {
+    alert(error.message);
+  }
 };
 
-  const addVideo = (e) => {
-    e.preventDefault();
+const addMusicItem = async (e) => {
+  e.preventDefault();
 
+  try {
+    const link = musicForm.link.trim();
+    let musicData;
+
+    if (musicType === "songs") {
+      const videoId = getVideoId(link);
+
+      if (!videoId) {
+        throw new Error("Please enter a valid YouTube video link.");
+      }
+
+      const metadataResponse = await fetch(
+        `https://www.youtube.com/oembed?url=${encodeURIComponent(
+          `https://www.youtube.com/watch?v=${videoId}`
+        )}&format=json`
+      );
+
+      if (!metadataResponse.ok) {
+        throw new Error("Could not fetch YouTube video title.");
+      }
+
+      const metadata = await metadataResponse.json();
+
+      musicData = {
+        ...musicForm,
+        title: metadata.title,
+        artist: "",
+        cover:
+          musicForm.cover ||
+          `https://img.youtube.com/vi/${videoId}/maxresdefault.jpg`,
+      };
+    } else {
+      const metadataResponse = await fetch(
+        `/api/youtube/playlist-title?url=${encodeURIComponent(link)}`
+      );
+
+      const metadata = await metadataResponse.json();
+
+      if (!metadataResponse.ok) {
+        throw new Error(metadata.error || "Could not fetch playlist title.");
+      }
+
+      musicData = {
+        ...musicForm,
+        title: metadata.title,
+        artist: "",
+        cover: musicForm.cover || metadata.thumbnail || "",
+      };
+    }
+
+    const response = await fetch(`/api/admin/music/${musicType}`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${adminToken}`,
+      },
+      body: JSON.stringify(musicData),
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error || "Could not add music");
+    }
+
+    if (musicType === "songs") {
+      setSongs((prev) => [data, ...prev]);
+    } else {
+      setAlbums((prev) => [data, ...prev]);
+    }
+
+    setMusicForm({
+      title: "",
+      artist: "",
+      cover: "",
+      link: "",
+      description: "",
+      year: "",
+    });
+
+    alert(`${musicType === "songs" ? "Song" : "Album"} added successfully!`);
+  } catch (error) {
+    alert(error.message);
+  }
+};
+
+
+const deleteMusicItem = async (type, id) => {
+  if (!window.confirm(`Delete this ${type === "songs" ? "song" : "album"}?`)) {
+    return;
+  }
+
+  try {
+    const response = await fetch(`/api/admin/music/${type}/${id}`, {
+      method: "DELETE",
+      headers: {
+        Authorization: `Bearer ${adminToken}`,
+      },
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error || "Could not delete music");
+    }
+
+    if (type === "songs") {
+      setSongs((prev) => prev.filter((item) => item.id !== id));
+    } else {
+      setAlbums((prev) => prev.filter((item) => item.id !== id));
+    }
+
+    alert("Music item deleted successfully!");
+  } catch (error) {
+    alert(error.message);
+  }
+};
+
+const addVideo = async (e) => {
+  e.preventDefault();
+
+  try {
     const videoId = getVideoId(url.trim());
 
     if (!videoId) {
-      alert("Please enter a valid YouTube link.");
-      return;
+      throw new Error("Please enter a valid YouTube video link.");
     }
 
-    const newVideo = {
-      id: Date.now(),
-      videoId,
-      title: title.trim() || "Untitled Video",
-      description: description.trim(),
-    };
+    const metadataResponse = await fetch(
+      `https://www.youtube.com/oembed?url=${encodeURIComponent(
+        `https://www.youtube.com/watch?v=${videoId}`
+      )}&format=json`
+    );
 
-    const updatedVideos = [newVideo, ...videos];
+    if (!metadataResponse.ok) {
+      throw new Error("Could not fetch YouTube video details.");
+    }
 
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(updatedVideos));
-    setVideos(updatedVideos);
+    const metadata = await metadataResponse.json();
 
+    const response = await fetch("/api/admin/videos", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${adminToken}`,
+      },
+      body: JSON.stringify({
+        videoId,
+        title: title.trim() || metadata.title,
+        description,
+      }),
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error || "Could not add video.");
+    }
+
+    setVideos((prev) => [data, ...prev]);
     setTitle("");
     setUrl("");
     setDescription("");
 
     alert("Video added successfully!");
-  };
+  } catch (error) {
+    alert(error.message);
+  }
+};
 
-  const deleteVideo = (id) => {
-    const updatedVideos = videos.filter((video) => video.id !== id);
 
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(updatedVideos));
-    setVideos(updatedVideos);
-  };
+ const deleteVideo = async (id) => {
+  if (!window.confirm("Delete this video?")) return;
+
+  try {
+    const response = await fetch(`/api/admin/videos/${id}`, {
+      method: "DELETE",
+      headers: {
+        Authorization: `Bearer ${adminToken}`,
+      },
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error || "Could not delete video");
+    }
+
+    setVideos((previous) =>
+      previous.filter((video) => video.id !== id)
+    );
+  } catch (error) {
+    alert(error.message);
+  }
+};
 
   if (!loggedIn) {
     return (
@@ -235,25 +516,144 @@ const saveCurrentlyWatching = (e) => {
       </div>
     );
   }
-  const saveMovie = (e) => {
+
+  const addProject = async (e) => {
   e.preventDefault();
 
-  const movie = {
+  try {
+    const response = await fetch("/api/admin/projects", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${adminToken}`,
+      },
+      body: JSON.stringify(projectForm),
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error || "Could not add project.");
+    }
+
+    setProjects((prev) => [...prev, data]);
+    setProjectForm({
+      title: "",
+      description: "",
+      tags: "",
+      live: "",
+      github: "",
+      thumbnail: "",
+    });
+
+    alert("Project added successfully!");
+  } catch (error) {
+    alert(error.message);
+  }
+};
+
+const uploadThumbnail = async (file) => {
+  if (!file) return;
+
+  setThumbnailUploading(true);
+
+  try {
+    const response = await fetch("/api/admin/upload", {
+      method: "POST",
+      headers: {
+        "Content-Type": file.type,
+        Authorization: `Bearer ${adminToken}`,
+      },
+      body: file,
+    });
+
+    const data = await response.json().catch(() => ({}));
+
+    if (!response.ok) {
+      throw new Error(
+        data.error || "Image must be PNG, JPG, WEBP or GIF, under 5MB."
+      );
+    }
+
+    setProjectForm((prev) => ({ ...prev, thumbnail: data.url }));
+  } catch (error) {
+    alert(error.message);
+  } finally {
+    setThumbnailUploading(false);
+  }
+};
+
+const deleteProject = async (id) => {
+  if (!window.confirm("Delete this project?")) return;
+
+  try {
+    const response = await fetch(`/api/admin/projects/${id}`, {
+      method: "DELETE",
+      headers: {
+        Authorization: `Bearer ${adminToken}`,
+      },
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error || "Could not delete project");
+    }
+
+    setProjects((prev) => prev.filter((project) => project.id !== id));
+  } catch (error) {
+    alert(error.message);
+  }
+};
+const saveMovie = async (e) => {
+  e.preventDefault();
+
+  const movieData = {
     ...movieForm,
-    id: editingMovieId || crypto.randomUUID(),
     rating: Number(movieForm.rating),
     favorite: Boolean(movieForm.favorite),
   };
 
-  const updatedMovies = editingMovieId
-    ? movies.map((item) => item.id === editingMovieId ? movie : item)
-    : [movie, ...movies];
+  try {
+    const isEditing = Boolean(editingMovieId);
 
-  localStorage.setItem(MOVIE_STORAGE_KEY, JSON.stringify(updatedMovies));
-  setMovies(updatedMovies);
-  setMovieForm(emptyMovie);
-  setEditingMovieId(null);
+    const response = await fetch(
+      isEditing
+        ? `/api/admin/movies/${editingMovieId}`
+        : "/api/admin/movies",
+      {
+        method: isEditing ? "PUT" : "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${adminToken}`,
+        },
+        body: JSON.stringify(movieData),
+      }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error || "Could not save movie");
+    }
+
+    if (isEditing) {
+      setMovies((previous) =>
+        previous.map((movie) =>
+          movie.id === editingMovieId ? data : movie
+        )
+      );
+    } else {
+      setMovies((previous) => [data, ...previous]);
+    }
+
+    setMovieForm(emptyMovie);
+    setEditingMovieId(null);
+  } catch (error) {
+    alert(error.message);
+  }
 };
+
 
 const editMovie = (movie) => {
   setMovieForm({
@@ -269,15 +669,32 @@ const editMovie = (movie) => {
   setEditingMovieId(movie.id);
 };
 
-const deleteMovie = (id) => {
-  if (!window.confirm("Delete this movie?")) return;
+const deleteMovie = async (id) => {
+  if (!window.confirm("Are you sure you want to delete this movie?")) {
+    return;
+  }
 
-  const updatedMovies = movies.filter((movie) => movie.id !== id);
+  try {
+    const response = await fetch(`/api/admin/movies/${id}`, {
+      method: "DELETE",
+      headers: {
+        Authorization: `Bearer ${adminToken}`,
+      },
+    });
 
-  localStorage.setItem(MOVIE_STORAGE_KEY, JSON.stringify(updatedMovies));
-  setMovies(updatedMovies);
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error || "Could not delete movie");
+    }
+
+    setMovies((previous) =>
+      previous.filter((movie) => movie.id !== id)
+    );
+  } catch (error) {
+    alert(error.message);
+  }
 };
-
 const searchTMDb = async (e) => {
   e.preventDefault();
 
@@ -309,41 +726,111 @@ const searchTMDb = async (e) => {
 };
 
 const addTMDbMovie = async (movie) => {
-  if (movies.some((item) => item.tmdbId === movie.id)) {
-    alert("This movie is already in your diary!");
-    return;
-  }
-
   try {
     const response = await fetch(`/api/movies/${movie.id}`);
-    const details = await response.json();
 
     if (!response.ok) {
-      throw new Error("Could not load movie details");
+      throw new Error("Could not fetch movie details");
     }
 
+    const details = await response.json();
+
     const movieData = {
-      id: crypto.randomUUID(),
-      tmdbId: details.id,
+      tmdbId: movie.id,
       title: details.title,
       year: details.release_date?.slice(0, 4) || "",
       genre: details.genres?.map((genre) => genre.name).join(", ") || "",
       poster: details.poster_path
         ? `https://image.tmdb.org/t/p/w500${details.poster_path}`
         : "",
-      rating: 8,
-      tmdbRating: details.vote_average || 0,
-      overview: details.overview || "",
+      rating: "8",
       review: "",
       favorite: false,
     };
 
-    const updatedMovies = [movieData, ...movies];
+    const saveResponse = await fetch("/api/admin/movies", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${adminToken}`,
+      },
+      body: JSON.stringify(movieData),
+    });
 
-    localStorage.setItem(MOVIE_STORAGE_KEY, JSON.stringify(updatedMovies));
-    setMovies(updatedMovies);
+    const savedMovie = await saveResponse.json();
+
+    if (!saveResponse.ok) {
+      throw new Error(savedMovie.error || "Could not add movie");
+    }
+
+    setMovies((previous) => [savedMovie, ...previous]);
+    alert("Movie added successfully!");
   } catch (error) {
-    alert(error.message || "Could not add movie.");
+    alert(error.message);
+  }
+};
+
+const addToAdminWatchlist = async (movie) => {
+  try {
+    const response = await fetch(`/api/movies/${movie.id}`);
+    if (!response.ok) throw new Error("Could not fetch movie details");
+
+    const details = await response.json();
+
+    const response2 = await fetch("/api/admin/watchlist", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${adminToken}`,
+      },
+      body: JSON.stringify({
+        tmdbId: movie.id,
+        title: details.title,
+        year: details.release_date?.slice(0, 4) || "",
+        genre: details.genres?.map((genre) => genre.name).join(", ") || "",
+        poster: details.poster_path
+          ? `https://image.tmdb.org/t/p/w500${details.poster_path}`
+          : "",
+        tmdbRating: details.vote_average || 0,
+        overview: details.overview || "",
+      }),
+    });
+
+    const data = await response2.json();
+
+    if (!response2.ok) {
+      throw new Error(data.error || "Could not add to Watchlist");
+    }
+
+    setWatchlist((previous) => [data, ...previous]);
+    alert("Added to Watchlist!");
+  } catch (error) {
+    alert(error.message);
+  }
+};
+
+const removeFromAdminWatchlist = async (id) => {
+  if (!window.confirm("Remove this movie from your Watchlist?")) return;
+
+  try {
+    const response = await fetch(`/api/admin/watchlist/${id}`, {
+      method: "DELETE",
+      headers: {
+        Authorization: `Bearer ${adminToken}`,
+      },
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error || "Could not remove movie");
+    }
+
+    setWatchlist((previous) =>
+      previous.filter((movie) => movie.id !== id)
+    );
+  } catch (error) {
+    alert(error.message);
   }
 };
 
@@ -351,6 +838,8 @@ const addTMDbMovie = async (movie) => {
   "OVERVIEW",
   "YOUTUBE",
   "MOVIE DIARY",
+  "PROJECTS",
+  "WATCHLIST",
   "MOVIE RECOMMENDATIONS",
   "MUSIC CORNER",
   "PERSONAL STATUS",
@@ -385,11 +874,23 @@ const addTMDbMovie = async (movie) => {
         </nav>
 
         <button
-          onClick={() => setLoggedIn(false)}
-          className="mt-10 text-xs tracking-widest text-white/40 hover:text-blood"
-        >
-          LOG OUT ↗
-        </button>
+  onClick={async () => {
+    try {
+      await fetch("/api/admin/logout", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${adminToken}`,
+        },
+      });
+    } finally {
+      setAdminToken("");
+      setLoggedIn(false);
+    }
+  }}
+  className="mt-10 text-xs tracking-widest text-white/40 hover:text-blood"
+>
+  LOG OUT ↗
+</button>
       </aside>
 
       <main className="min-w-0 flex-1 p-6 md:p-12">
@@ -453,10 +954,9 @@ const addTMDbMovie = async (movie) => {
               <h3 className="font-display text-2xl">ADD NEW VIDEO</h3>
 
               <input
-                required
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                placeholder="Video title"
+                placeholder="Video title (auto-fetch if empty)"
                 className="w-full border border-white/10 bg-white/5 p-4 outline-none"
               />
 
@@ -526,7 +1026,155 @@ const addTMDbMovie = async (movie) => {
             </div>
           </>
         )}
-        {activeSection === "MOVIE DIARY" && (
+
+
+        {activeSection === "PROJECTS" && (
+          <>
+            <p className="text-xs tracking-[0.3em] text-blood">
+              CONTENT MANAGEMENT
+            </p>
+
+            <h2 className="mt-4 font-display text-6xl">
+              PROJECTS<span className="text-blood">.</span>
+            </h2>
+
+            <p className="mt-3 text-white/40">
+              Add and manage the projects shown on your website.
+            </p>
+
+            <form
+              onSubmit={addProject}
+              className="mt-10 max-w-2xl space-y-4 border border-white/10 p-6"
+            >
+              <h3 className="font-display text-2xl">ADD NEW PROJECT</h3>
+
+              <input
+                required
+                value={projectForm.title}
+                onChange={(e) =>
+                  setProjectForm({ ...projectForm, title: e.target.value })
+                }
+                placeholder="Project name"
+                className="w-full border border-white/10 bg-white/5 p-4 outline-none"
+              />
+
+              <textarea
+                value={projectForm.description}
+                onChange={(e) =>
+                  setProjectForm({ ...projectForm, description: e.target.value })
+                }
+                placeholder="Short description"
+                rows={3}
+                className="w-full border border-white/10 bg-white/5 p-4 outline-none"
+              />
+
+              <input
+                value={projectForm.tags}
+                onChange={(e) =>
+                  setProjectForm({ ...projectForm, tags: e.target.value })
+                }
+                placeholder="Tech used, separated by commas (React, Tailwind)"
+                className="w-full border border-white/10 bg-white/5 p-4 outline-none"
+              />
+
+              <input
+                value={projectForm.live}
+                onChange={(e) =>
+                  setProjectForm({ ...projectForm, live: e.target.value })
+                }
+                placeholder="Live link (optional)"
+                className="w-full border border-white/10 bg-white/5 p-4 outline-none"
+              />
+
+              <input
+                value={projectForm.github}
+                onChange={(e) =>
+                  setProjectForm({ ...projectForm, github: e.target.value })
+                }
+                placeholder="GitHub link (optional)"
+                className="w-full border border-white/10 bg-white/5 p-4 outline-none"
+              />
+
+                            <div>
+                <p className="text-xs tracking-widest text-white/40">
+                  THUMBNAIL (OPTIONAL)
+                </p>
+
+                <input
+                  key={projectForm.thumbnail}
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp,image/gif"
+                  onChange={(e) => uploadThumbnail(e.target.files[0])}
+                  className="mt-3 block w-full text-sm text-white/60 file:mr-4 file:border-0 file:bg-blood file:px-4 file:py-3 file:text-xs file:tracking-widest file:text-white"
+                />
+
+                {thumbnailUploading && (
+                  <p className="mt-2 text-xs text-white/40">Uploading...</p>
+                )}
+
+                {projectForm.thumbnail && (
+                  <img
+                    src={projectForm.thumbnail}
+                    alt="Thumbnail preview"
+                    className="mt-3 aspect-video w-full max-w-xs object-cover"
+                  />
+                )}
+              </div>
+
+              <button className="bg-blood px-6 py-4 text-xs tracking-widest">
+                + ADD PROJECT
+              </button>
+            </form>
+
+            <div className="mt-14">
+              <h3 className="font-display text-3xl">
+                YOUR PROJECTS ({projects.length})
+              </h3>
+
+              {projects.length === 0 ? (
+                <p className="mt-6 text-white/40">No projects added yet.</p>
+              ) : (
+                <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                  {projects.map((project) => (
+                    <div
+                      key={project.id}
+                      className="border border-white/10 p-5"
+                    >
+                                            {project.thumbnail && (
+                        <img
+                          src={project.thumbnail}
+                          alt={project.title}
+                          className="mb-4 aspect-video w-full object-cover"
+                        />
+                      )}
+                      <h4 className="font-display text-2xl">
+                        {project.title}
+                      </h4>
+
+                      <p className="mt-2 text-sm text-white/40">
+                        {project.description}
+                      </p>
+
+                      {project.tags?.length > 0 && (
+                        <p className="mt-3 text-xs tracking-widest text-white/50">
+                          {project.tags.join(" · ")}
+                        </p>
+                      )}
+
+                      <button
+                        onClick={() => deleteProject(project.id)}
+                        className="mt-5 text-xs tracking-widest text-blood hover:text-white"
+                      >
+                        DELETE PROJECT ×
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </>
+        )}
+{activeSection === "MOVIE DIARY" && (
   <>
     <p className="text-xs tracking-[0.3em] text-blood">
       CONTENT MANAGEMENT
@@ -735,6 +1383,110 @@ const addTMDbMovie = async (movie) => {
     </div>
   </>
 )}
+
+{activeSection === "WATCHLIST" && (
+  <>
+    <p className="text-xs tracking-[0.3em] text-blood">
+      CONTENT MANAGEMENT
+    </p>
+
+    <h2 className="mt-4 font-display text-6xl">
+      WATCHLIST<span className="text-blood">.</span>
+    </h2>
+
+    <p className="mt-3 text-white/40">
+      Manage the movies visitors can see in your Watchlist.
+    </p>
+
+    <div className="mt-10 max-w-3xl border border-white/10 p-6">
+      <h3 className="font-display text-2xl">FIND MOVIES ON TMDB</h3>
+
+      <form onSubmit={searchTMDb} className="mt-5 flex flex-col gap-3 sm:flex-row">
+        <input
+          value={tmdbSearch}
+          onChange={(e) => setTmdbSearch(e.target.value)}
+          placeholder="Search movie title..."
+          className="min-w-0 flex-1 border border-white/10 bg-white/5 p-4 outline-none"
+        />
+
+        <button
+          type="submit"
+          disabled={tmdbLoading}
+          className="bg-blood px-6 py-4 text-xs tracking-widest"
+        >
+          {tmdbLoading ? "SEARCHING..." : "SEARCH"}
+        </button>
+      </form>
+
+      {tmdbError && (
+        <p className="mt-4 text-sm text-red-400">{tmdbError}</p>
+      )}
+
+      <div className="mt-6 grid gap-5 sm:grid-cols-2">
+        {tmdbResults.map((movie) => (
+          <div key={movie.id} className="flex gap-4 border border-white/10 p-3">
+            {movie.poster_path && (
+              <img
+                src={`https://image.tmdb.org/t/p/w200${movie.poster_path}`}
+                alt={movie.title}
+                className="w-24 self-start object-cover"
+              />
+            )}
+
+            <div className="min-w-0">
+              <h4 className="font-display text-xl">{movie.title}</h4>
+              <p className="mt-1 text-xs text-white/40">
+                {movie.release_date?.slice(0, 4) || "Year unknown"}
+              </p>
+
+              <button
+                type="button"
+                onClick={() => addToAdminWatchlist(movie)}
+                className="mt-4 bg-blood px-4 py-2 text-xs tracking-widest"
+              >
+                + ADD TO WATCHLIST
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+
+    <div className="mt-14">
+      <h3 className="font-display text-3xl">
+        YOUR WATCHLIST ({watchlist.length})
+      </h3>
+
+      <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        {watchlist.map((movie) => (
+          <div key={movie.id} className="border border-white/10 p-4">
+            {movie.poster && (
+              <img
+                src={movie.poster}
+                alt={movie.title}
+                className="mb-4 aspect-[2/3] w-full object-cover"
+              />
+            )}
+
+            <h4 className="font-display text-2xl">{movie.title}</h4>
+
+            <p className="mt-2 text-sm text-white/40">
+              {movie.year} · {movie.genre}
+            </p>
+
+            <button
+              type="button"
+              onClick={() => removeFromAdminWatchlist(movie.id)}
+              className="mt-5 border border-blood px-4 py-2 text-xs tracking-widest text-blood"
+            >
+              REMOVE
+            </button>
+          </div>
+        ))}
+      </div>
+    </div>
+  </>
+)}
 {activeSection === "PERSONAL STATUS" && (
   <>
     <p className="text-xs tracking-[0.3em] text-blood">
@@ -779,43 +1531,78 @@ const addTMDbMovie = async (movie) => {
         SAVE STATUS
       </button>
     </form>
+
+    <form
+      onSubmit={saveCurrentlyListening}
+      className="mt-10 max-w-2xl space-y-4 border border-white/10 p-6"
+    >
+      <h3 className="font-display text-2xl">CURRENTLY LISTENING</h3>
+
+      <input
+        value={currentlyListening.title}
+        onChange={(e) =>
+          setCurrentlyListening({
+            ...currentlyListening,
+            title: e.target.value,
+          })
+        }
+        placeholder="Song title"
+        className="w-full border border-white/10 bg-white/5 p-4 outline-none"
+      />
+
+      <input
+        value={currentlyListening.artist}
+        onChange={(e) =>
+          setCurrentlyListening({
+            ...currentlyListening,
+            artist: e.target.value,
+          })
+        }
+        placeholder="Artist name"
+        className="w-full border border-white/10 bg-white/5 p-4 outline-none"
+      />
+
+      <button className="bg-blood px-6 py-4 text-xs tracking-widest">
+        SAVE LISTENING STATUS
+        </button>
+    </form>
+
+    <form
+      onSubmit={saveCurrentlyCreating}
+      className="mt-10 max-w-2xl space-y-4 border border-white/10 p-6"
+    >
+      <h3 className="font-display text-2xl">CURRENTLY CREATING</h3>
+
+      <input
+        value={currentlyCreating.title}
+        onChange={(e) =>
+          setCurrentlyCreating({
+            ...currentlyCreating,
+            title: e.target.value,
+          })
+        }
+        placeholder="Project title"
+        className="w-full border border-white/10 bg-white/5 p-4 outline-none"
+      />
+
+      <input
+        value={currentlyCreating.detail}
+        onChange={(e) =>
+          setCurrentlyCreating({
+            ...currentlyCreating,
+            detail: e.target.value,
+          })
+        }
+        placeholder="Short project description"
+        className="w-full border border-white/10 bg-white/5 p-4 outline-none"
+      />
+
+      <button className="bg-blood px-6 py-4 text-xs tracking-widest">
+        SAVE CREATING STATUS
+      </button>
+    </form>
   </>
 )}
-<form
-  onSubmit={saveCurrentlyListening}
-  className="mt-10 max-w-2xl space-y-4 border border-white/10 p-6"
->
-  <h3 className="font-display text-2xl">CURRENTLY LISTENING</h3>
-
-  <input
-    value={currentlyListening.title}
-    onChange={(e) =>
-      setCurrentlyListening({
-        ...currentlyListening,
-        title: e.target.value,
-      })
-    }
-    placeholder="Song title"
-    className="w-full border border-white/10 bg-white/5 p-4 outline-none"
-  />
-
-  <input
-    value={currentlyListening.artist}
-    onChange={(e) =>
-      setCurrentlyListening({
-        ...currentlyListening,
-        artist: e.target.value,
-      })
-    }
-    placeholder="Artist name"
-    className="w-full border border-white/10 bg-white/5 p-4 outline-none"
-  />
-
-  <button className="bg-blood px-6 py-4 text-xs tracking-widest">
-    SAVE LISTENING STATUS
-  </button>
-</form>
-
 {activeSection === "MOVIE RECOMMENDATIONS" && (
   <>
     <p className="text-xs tracking-[0.3em] text-blood">
@@ -875,16 +1662,108 @@ const addTMDbMovie = async (movie) => {
   </>
 )}
 
-{activeSection !== "OVERVIEW" &&
- activeSection !== "YOUTUBE" &&
- activeSection !== "MOVIE DIARY" &&
- activeSection !== "MOVIE RECOMMENDATIONS" &&
- activeSection !== "PERSONAL STATUS" && (
-  <>
-    <p className="text-xs tracking-[0.3em] text-blood">
-      COMING NEXT
-    </p>
 
+{activeSection === "MUSIC CORNER" && (
+  <div className="space-y-6">
+    <h2 className="text-2xl font-bold">MUSIC CORNER</h2>
+
+    <div className="flex gap-3">
+      <button
+        type="button"
+        onClick={() => setMusicType("songs")}
+        className={musicType === "songs" ? "bg-white text-black px-4 py-2 rounded" : "border px-4 py-2 rounded"}
+      >
+        SONGS
+      </button>
+
+      <button
+        type="button"
+        onClick={() => setMusicType("albums")}
+        className={musicType === "albums" ? "bg-white text-black px-4 py-2 rounded" : "border px-4 py-2 rounded"}
+      >
+        ALBUMS
+      </button>
+    </div>
+
+    <form onSubmit={addMusicItem} className="space-y-3">
+  {musicType === "albums" && (
+    <input
+      placeholder="Release year"
+      value={musicForm.year}
+      onChange={(e) => setMusicForm({ ...musicForm, year: e.target.value })}
+      className="w-full border rounded p-3"
+    />
+  )}
+
+      <input
+        placeholder="Cover image URL"
+        value={musicForm.cover}
+        onChange={(e) => setMusicForm({ ...musicForm, cover: e.target.value })}
+        className="w-full border rounded p-3"
+      />
+
+     <input
+  required
+placeholder={
+  musicType === "songs"
+    ? "YouTube video link"
+    : "YouTube / YouTube Music playlist link"
+}
+  value={musicForm.link}
+        onChange={(e) => setMusicForm({ ...musicForm, link: e.target.value })}
+        className="w-full border rounded p-3"
+      />
+
+      <textarea
+        placeholder="Description (optional)"
+        value={musicForm.description}
+        onChange={(e) => setMusicForm({ ...musicForm, description: e.target.value })}
+        className="w-full border rounded p-3"
+      />
+
+      <button type="submit" className="px-5 py-3 rounded bg-white text-black font-bold">
+        ADD {musicType === "songs" ? "SONG" : "ALBUM"}
+      </button>
+    </form>
+
+    <div className="space-y-3">
+      <h3 className="text-xl font-semibold">
+        SAVED {musicType.toUpperCase()} ({musicType === "songs" ? songs.length : albums.length})
+      </h3>
+
+      {(musicType === "songs" ? songs : albums).map((item) => (
+        <div key={item.id} className="flex items-center gap-4 border rounded p-3">
+          {item.cover && (
+            <img src={item.cover} alt={item.title} className="w-16 h-16 object-cover rounded" />
+          )}
+
+          <div className="flex-1 min-w-0">
+            <p className="font-semibold">{item.title}</p>
+            {item.year && <p className="text-sm opacity-70">{item.year}</p>}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => deleteMusicItem(musicType, item.id)}
+            className="text-red-500 border border-red-500 rounded px-3 py-2"
+          >
+            DELETE
+          </button>
+        </div>
+      ))}
+    </div>
+  </div>
+)}
+
+{activeSection !== "OVERVIEW" &&
+activeSection !== "YOUTUBE" &&
+activeSection !== "MOVIE DIARY" &&
+activeSection !== "WATCHLIST" &&
+activeSection !== "MOVIE RECOMMENDATIONS" &&
+activeSection !== "PERSONAL STATUS" &&
+activeSection !== "MUSIC CORNER" && (
+  <>
+  
     <h2 className="mt-4 font-display text-6xl">
       {activeSection}<span className="text-blood">.</span>
     </h2>
@@ -894,7 +1773,7 @@ const addTMDbMovie = async (movie) => {
     </p>
   </>
 )}
-      </main>
+</main>
     </div>
   );
 }

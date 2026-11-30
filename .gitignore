@@ -30,3 +30,9 @@ dist-ssr
 
 # Private admin data
 server/recommendations.json
+server/data/
+server/uploads/
+server/recommendations.json
+ecosystem.config.cjs
+.dev.vars
+.env

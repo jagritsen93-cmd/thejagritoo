@@ -23,6 +23,7 @@ import {
   FaWhatsapp,
   FaLinkedin,
   FaYoutube,
+  FaGithub,
 } from "react-icons/fa";
 
 import { SiGmail } from "react-icons/si";
@@ -48,16 +49,17 @@ const sections = [
     number: "02",
     title: "MUSIC CORNER",
     description: "Artists, albums and songs on repeat.",
-    note: "The soundtrack to different moments of my life.",
+    note: "Music I Love.",
   },
   {
     id: "youtube",
     number: "03",
     title: "YOUTUBE",
-    description: "Things I've created and shared.",
-    note: "Ideas turned into videos, experiments and stories.",
+    description: "Things that are interesting.",
+    note: "Some Useful Content.",
   },
-  {
+
+   {
     id: "projects",
     number: "04",
     title: "MY PROJECTS",
@@ -65,6 +67,7 @@ const sections = [
     note: "A place for creativity, technology and new ideas.",
   },
 ];
+
 
 const personalFacts = [
   "I'm an IT student who enjoys exploring technology and learning new things.",
@@ -74,6 +77,7 @@ const personalFacts = [
   "I enjoy exploring different things rather than sticking to just one interest.",
   "YouTube is one of the places where I get to explore my creative side.",
 ];
+
 function App() {
   
 const [time, setTime] = useState("--:--");
@@ -81,49 +85,55 @@ const [date, setDate] = useState("");
 const [greeting, setGreeting] = useState("HELLO");
 const [randomFact, setRandomFact] = useState(personalFacts[0]);
 const [menuOpen, setMenuOpen] = useState(false);
-const [currentlyListening, setCurrentlyListening] = useState(() => {
-  
-  try {
-    
-    return JSON.parse(
-      localStorage.getItem("thejagritoo-currently-listening")
-    );
-  } catch {
-    return null;
-  }
-});
-const [currentlyWatching, setCurrentlyWatching] = useState(() => {
-  try {
-    return JSON.parse(
-      localStorage.getItem("thejagritoo-currently-watching")
-    );
-  } catch {
-    return null;
-  }
-});
+const [currentlyListening, setCurrentlyListening] = useState(null);
+const [projects, setProjects] = useState([]);
+useEffect(() => {
+  const fetchProjects = async () => {
+    try {
+      const response = await fetch("/api/content/projects");
 
+      if (!response.ok) {
+        throw new Error("Failed to fetch projects");
+      }
 
+      setProjects(await response.json());
+    } catch (error) {
+      console.error("Projects loading error:", error);
+    }
+  };
+
+  fetchProjects();
+}, []);
+
+const [currentlyWatching, setCurrentlyWatching] = useState(null);
+
+const [currentlyCreating, setCurrentlyCreating] = useState({
+  title: "YouTube & projects",
+  detail: "Making ideas come alive",
+});
 
 
 useEffect(() => {
-  const handleStatusUpdate = (event) => {
-    if (event.detail?.type === "watching") {
-  setCurrentlyWatching(event.detail.movie);
-}
+  const fetchStatus = async () => {
+    try {
+      const response = await fetch("/api/content/status");
 
-if (event.detail?.type === "listening") {
-  setCurrentlyListening(event.detail.song);
-}
+      if (!response.ok) {
+        throw new Error("Failed to fetch status");
+      }
+
+      const data = await response.json();
+
+      setCurrentlyWatching(data.currentlyWatching);
+      setCurrentlyListening(data.currentlyListening);
+      setCurrentlyCreating(data.currentlyCreating);
+    } catch (error) {
+      console.error("Status loading error:", error);
+    }
   };
-  
 
-  window.addEventListener("jagritoo-status-update", handleStatusUpdate);
-
-  return () => {
-    window.removeEventListener("jagritoo-status-update", handleStatusUpdate);
-  };
+  fetchStatus();
 }, []);
-
  
 useEffect(() => {
   const updateClock = () => {
@@ -185,13 +195,12 @@ if (window.location.pathname === "/admin") {
 }
 
   return (
-    <main className="min-h-screen overflow-hidden bg-ink">
-
+<main className="min-h-screen overflow-x-clip bg-ink">
      
 {/* NAVIGATION */}
 <nav className="sticky top-0 z-40 flex items-center justify-between border-b border-white/10 bg-ink/90 px-5 py-5 backdrop-blur-xl md:px-12 lg:px-20">
   <a href="#home" className="font-display text-2xl tracking-wide sm:text-3xl">
-    THEJAGRITOO<span className="text-blood"></span>
+    JAGRITSEN<span className="text-blood"></span>
   </a>
 
   <div className="hidden items-center gap-8 md:flex">
@@ -251,23 +260,54 @@ if (window.location.pathname === "/admin") {
       
 <section
   id="home"
-  className="relative flex min-h-[90vh] flex-col justify-center overflow-hidden bg-[#0A0A0A] px-6 pb-24 pt-12 md:px-12 lg:px-20"
+  className="relative z-0 flex flex-col justify-center overflow-hidden bg-[#0A0A0A] px-6 pb-16 pt-10 md:min-h-[90vh] md:px-12 md:pb-24 md:pt-12 lg:px-20"
 >
-  {/* FIRST IMAGE */}
+   {/* HERO IMAGES (desktop only) */}
+  {!showSecondPose ? (
+    <img
+      src="/HERO.webp"
+      alt="First pose"
+      loading="lazy"
+      className="pointer-events-none absolute bottom-[10%] left-1/2 z-20 hidden h-[68%] w-auto max-w-[70%] -translate-x-1/2 object-contain object-bottom md:block"
+    />
+  ) : (
+    <img
+      src="/HERO2.webp"
+      alt="Second pose"
+      loading="lazy"
+      className="pointer-events-none absolute bottom-[10%] left-1/2 z-20 hidden h-[68%] w-auto max-w-[70%] -translate-x-1/2 object-contain object-bottom md:block"
+    />
+  )}
 
+  {/* BLUR TRANSITION — HERO IMAGES */}
+  <motion.img
+    src="/HERO.webp"
+    alt=""
+    loading="lazy"
+    initial={false}
+    animate={{
+      opacity: showSecondPose ? 0 : 1,
+      filter: showSecondPose ? "blur(8px)" : "blur(0px)",
+      scale: showSecondPose ? 1.04 : 1,
+    }}
+    transition={{ duration: 0.11, ease: "linear" }}
+    className="pointer-events-none absolute bottom-[10%] left-1/2 z-20 hidden h-[68%] w-auto max-w-[70%] -translate-x-1/2 object-contain object-bottom md:block"
+  />
 
-{/* SECOND IMAGE */}
-{/* MATCH CUT HERO IMAGE */}
-{!showSecondPose ? (
-  <img
-    src="/HERO.png"
-    alt="First pose"
-className="pointer-events-none absolute bottom-[18%] left-1/2 z-0 h-[42%] w-auto max-w-[85%] -translate-x-1/2 object-contain object-bottom md:bottom-[10%] md:z-20 md:h-[68%] md:max-w-[70%]"  />
-) : (
-  <img
-    src="/HERO2.png"
-    alt="Second pose"
-className="pointer-events-none absolute bottom-[18%] left-1/2 z-0 h-[42%] w-auto max-w-[85%] -translate-x-1/2 object-contain object-bottom md:bottom-[10%] md:left-[48%] md:z-20 md:h-[75%] md:max-w-[72%]" />)}
+  <motion.img
+    src="/HERO2.webp"
+    alt=""
+    loading="lazy"
+    initial={false}
+    animate={{
+      opacity: showSecondPose ? 1 : 0,
+      filter: showSecondPose ? "blur(0px)" : "blur(8px)",
+      scale: showSecondPose ? 1 : 1.04,
+    }}
+    transition={{ duration: 0.11, ease: "linear" }}
+    className="pointer-events-none absolute bottom-[10%] left-1/2 z-20 hidden h-[68%] w-auto max-w-[70%] -translate-x-1/2 object-contain object-bottom md:block"
+  />
+
   {/* Small intro */}
   <motion.div
     className="relative z-10"
@@ -285,14 +325,14 @@ className="pointer-events-none absolute bottom-[18%] left-1/2 z-0 h-[42%] w-auto
     {/* Main title */}
     <div className="relative z-10">
       <p className="mb-2 text-xs tracking-[0.4em] text-white/60">
-        A CREATIVE MIND. MANY INTERESTS.
+        A CREATIVE MIND WITH MANY INTERESTS.
       </p>
 
- <h1 className="relative font-display text-[16vw] leading-[0.85] tracking-tight text-white md:-top-5 md:text-[19vw]">
+<h1 className="max-md:sr-only font-display text-[16vw] leading-[0.85] tracking-tight text-white md:relative md:-top-5 md:text-[19vw]">
   <span className="block text-left pl-[2vw] text-[13vw] md:relative md:-top-13 md:pl-0 md:text-center md:text-[14vw]">
   THE
 </span>
-  JAGRITOO<span className="text-[#C8102E]">.</span>
+  JAGRITSEN<span className="text-[#C8102E]"></span>
 </h1>
     </div>
 
@@ -305,7 +345,7 @@ className="pointer-events-none absolute bottom-[18%] left-1/2 z-0 h-[42%] w-auto
     visibility: showSecondPose ? "visible" : "hidden",
   }}
   transition={{ duration: 0 }}
-  className="relative z-20 mt-12 flex flex-col justify-between gap-8 md:flex-row md:items-end"
+  className="relative z-20 mt-8 flex flex-col justify-between gap-8 max-md:visible! max-md:opacity-100! md:mt-12 md:flex-row md:items-end"
 >
   <div className="max-w-lg">
     <p className="mb-4 text-xs tracking-[0.3em] text-[#C8102E]">
@@ -325,28 +365,31 @@ className="pointer-events-none absolute bottom-[18%] left-1/2 z-0 h-[42%] w-auto
   >
     DISCOVER MY WORLD
     <ArrowDown
-      size={16}
+      size={0}
       className="text-[#C8102E] transition-transform group-hover:translate-y-1"
     />
   </a>
 </motion.div>
   </motion.div>
 
+    
+
   {/* Bottom details */}
-<div className="relative z-30 mt-auto flex items-end justify-between gap-4 border-t border-white/20 bg-[#0A0A0A]/90 pt-5 md:mt-20">    <div>
+<div className="relative z-30 mt-auto flex flex-col gap-5 border-t border-white/20 bg-[#0A0A0A]/90 pt-5 sm:flex-row sm:items-end sm:justify-between md:mt-20">
+<div>
       <p className="mb-2 text-[10px] tracking-[0.25em] text-white/40">
-        BASED IN
+        Aristotle Says
       </p>
       <p className="text-xs tracking-widest text-white">
-        POKHARA, NEPAL
+        "There is a foolish corner in the brain of the wisest man."
       </p>
     </div>
 
-    <div className="text-right">
+        <div className="sm:text-right">
       <p className="mb-2 text-[10px] tracking-[0.25em] text-white/40">
         LOCAL TIME
       </p>
-      <div className="flex items-center gap-2">
+      <div className="flex items-center justify-end gap-2">
         <Clock3 size={14} className="text-[#C8102E]" />
         <span className="font-display text-2xl text-white">{time}</span>
       </div>
@@ -355,10 +398,11 @@ className="pointer-events-none absolute bottom-[18%] left-1/2 z-0 h-[42%] w-auto
   </div>
 </section>
 
+
         
 
 {/* LIFE DASHBOARD */}
-<section className="relative overflow-hidden border-y border-white/10 bg-[#090909] px-6 py-16 md:px-12 md:py-20 lg:px-20">
+<section className="relative z-10 -mt-8 overflow-hidden rounded-t-[30px] border-y border-white/10 bg-[#090909] px-6 py-16 shadow-[0_-20px_50px_rgba(0,0,0,0.6)] md:-mt-10 md:rounded-t-[50px] md:px-12 md:py-20 lg:px-20">
   <div className="pointer-events-none absolute -right-20 top-0 h-72 w-72 rounded-full bg-blood/10 blur-[120px]" />
 
   <div className="relative grid gap-12 md:grid-cols-[1fr_1fr] md:items-center">
@@ -467,17 +511,17 @@ className="pointer-events-none absolute bottom-[18%] left-1/2 z-0 h-[42%] w-auto
           <StatusCard
             icon={<Play size={21} />}
             label="CURRENTLY CREATING"
-            value="YouTube & projects"
-            detail="Making ideas come alive"
+            value={currentlyCreating?.title || "YouTube & projects"}
+            detail={currentlyCreating?.detail || "Making ideas come alive"}
           />
         </div>
       </section>
 
       {/* ABOUT */}
       <section
-        id="about"
-        className="scroll-mt-20 bg-paper px-6 py-24 text-ink md:px-12 md:py-32 lg:px-20"
-      >
+  id="about"
+className="relative z-10 -mt-8 scroll-mt-20 rounded-t-[30px] bg-paper px-6 py-24 text-ink shadow-[0_-20px_50px_rgba(0,0,0,0.5)] md:-mt-10 md:rounded-t-[50px] md:px-12 md:pt-32 md:pb-16 lg:px-20"
+>
         <p className="mb-5 text-xs tracking-[0.3em] text-blood">
           01 — A LITTLE INTRODUCTION
         </p>
@@ -508,27 +552,35 @@ className="pointer-events-none absolute bottom-[18%] left-1/2 z-0 h-[42%] w-auto
   {["TECHNOLOGY", "MOVIES", "MUSIC", "VIDEO EDITING", "STORYTELLING"].map((interest) => (
     <span
       key={interest}
-className="rounded-sm border border-black/25 bg-black/5 px-4 py-3 text-[10px] tracking-[0.2em] text-white/100 transition hover:border-blood hover:bg-black/10"    >
+      className="rounded-sm border border-black/25 bg-black/5 px-4 py-3 text-[10px] tracking-[0.2em] text-white/100 transition hover:border-blood hover:bg-black/10"
+    >
       {interest}
     </span>
   ))}
+</div>
+
+<div className="mt-8 flex flex-wrap items-center gap-4">
+  <a
+    href="/JagritSen_CV.pdf"
+    download="JagritSen_CV.pdf"
+    className="inline-flex items-center gap-3 bg-blood px-8 py-5 text-sm tracking-widest text-white transition hover:bg-[#a00c24] hover:text-black md:px-10 md:text-base"
+  >
+    DOWNLOAD MY CV
+    <ArrowUpRight size={16} />
+  </a>
 
   <a
- href="/JagritSen_CV.pdf"
-download="JagritSen_CV.pdf"
-className="mt-8 ml-20 inline-flex items-center gap-5 bg-blood px-20 py-9 text-xl tracking-widest text-white transition hover:bg-[#a00c24] hover:text-black">  DOWNLOAD MY CV
-  <ArrowUpRight size={16} />
-</a>
+    href="#projects"
+    className="inline-flex items-center gap-3 bg-blood px-8 py-5 text-sm tracking-widest text-white transition hover:bg-[#a00c24] hover:text-black md:px-10 md:text-base"
+  >
+    EXPLORE WHAT I DO
+  </a>
 </div>
-            <a
-              href="#projects"
-className="mt-8 mx-32 flex w-fit items-center justify-center gap-5 border-b border-white/30 pb-5 text-2xl tracking-widest transition hover:border-blood hover:text-blood">              EXPLORE WHAT I DO <ArrowUpRight size={15} />
-            </a>
           </div>
 
 {/* PROFILE PHOTO */}
-<div className="relative mx-auto w-full max-w-sm translate-y-0 md:-translate-y-70">
-      <a href="mailto:jagritsen93@gmail.com" className="block">
+<div className="relative mx-auto w-full max-w-sm translate-y-0 md:-mb-80 md:-translate-y-80">
+        <a href="mailto:jagritsen93@gmail.com" className="block">
     <div className="relative aspect-[4/5] w-full overflow-hidden border border-blood">
       <img
         src="/profile.jpeg"
@@ -541,25 +593,19 @@ className="mt-8 mx-32 flex w-fit items-center justify-center gap-5 border-b bord
     JAGRIT SEN<span className="text-blood"></span>
   </h3>
   </a>
-
-
-
-
-            <p className="mt-4 text-right text-[10px] tracking-[0.25em] text-black/40">
-              THE PERSON BEHIND THE WEBSITE
-            </p>
           </div>
         </div>
       </section>
 
       {/* EXPLORE */}
-      <section className="px-6 py-24 md:px-12 md:py-32 lg:px-20">
-        <div className="mb-12 flex flex-wrap items-end justify-between gap-6">
+      <div className="mb-6 h-px w-full bg-white/20" />
+<section className="px-0 pt-0 pb-4 md:px-12 md:pt-0 md:pb-6 lg:px-20">
+              <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="mb-4 text-xs tracking-[0.3em] text-blood">
               02 — THE INTERESTS
             </p>
-            <h2 className="font-display text-6xl md:text-8xl">
+            <h2 className="font-display text-4xl md:text-6xl">
               MY LITTLE UNIVERSE<span className="text-blood">.</span>
             </h2>
           </div>
@@ -585,73 +631,99 @@ className="mt-8 mx-32 flex w-fit items-center justify-center gap-5 border-b bord
   ) : section.id === "youtube" ? (
     <YouTubeGallery key="youtube" />
   ) : section.id === "projects" ? (
-    <section
+       <section
       key="projects"
       id="projects"
-      className="scroll-mt-20 border-t border-white/10 bg-[#090909] px-6 py-24 md:px-12 md:py-32 lg:px-20"
+      className="scroll-mt-20 border-t border-white/10 px-6 py-10 md:px-12 md:py-12 lg:px-20"
     >
-      <div className="mx-auto max-w-4xl text-center">
-        <p className="mb-5 text-xs tracking-[0.4em] text-blood">
-          04 — CLASSIFIED INFORMATION
-        </p>
-
-        <h2 className="font-display text-6xl md:text-8xl">
-          TOP SECRET<span className="text-blood">.</span>
-        </h2>
-
-        <p className="mt-5 text-sm tracking-widest text-white/40">
-          SOME THINGS ARE BETTER LEFT UNEXPLAINED.
-        </p>
-
-        <div className="mt-16 border border-white/10 bg-[#111111] p-8 md:p-14">
-          <p className="text-5xl">🕵️</p>
-
-          <h3 className="mt-6 font-display text-3xl md:text-5xl">
-            PROJECTS ARE CLASSIFIED.
-          </h3>
-
-          <p className="mt-4 text-sm text-white/40">
-            The government knows. I don't.
+      <div className="mb-12 flex flex-wrap items-end justify-between gap-6">
+        <div>
+          <p className="mb-4 text-xs tracking-[0.3em] text-blood">
+            05 — THINGS I'VE BUILT
           </p>
 
-          <details className="mt-10">
-            <summary className="mx-auto w-fit cursor-pointer border border-blood px-8 py-4 text-xs tracking-[0.2em] text-white transition hover:bg-blood">
-              CLASSIFIED — DO NOT OPEN
-            </summary>
+          <h2 className="font-display text-6xl md:text-8xl">
+            PROJECTS<span className="text-blood">.</span>
+          </h2>
 
-            <div className="mt-10 border-t border-white/10 pt-8">
-              <p className="text-xs tracking-[0.3em] text-blood">
-                ACCESS GRANTED. BIG MISTAKE.
-              </p>
-
-              <h3 className="mt-5 font-display text-4xl">
-                YOU FOUND NOTHING.
-              </h3>
-
-              <p className="mt-4 text-white/50">
-                There are no projects here. Just ambition, unfinished ideas
-                and 69 open browser tabs.
-              </p>
-
-              <p className="mt-8 text-3xl">
-                🤡
-              </p>
-
-              <p className="mt-4 text-xs tracking-widest text-white/30">
-                PLEASE FORGET WHAT YOU SAW.
-              </p>
-            </div>
-          </details>
+          <p className="mt-5 max-w-lg text-sm text-white/50">
+            Things I've built and experimented with.
+          </p>
         </div>
       </div>
+
+            {projects.length === 0 && (
+        <p className="text-sm text-white/40">
+          New projects are on the way. Check back soon.
+        </p>
+      )}
+
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {projects.map((project, index) => (
+          <div
+            key={project.id}
+            className="border border-white/10 bg-[#111111] p-6 transition hover:border-blood"
+          >
+                        {project.thumbnail && (
+              <img
+                src={project.thumbnail}
+                alt={project.title}
+                loading="lazy"
+                className="-mx-6 -mt-6 mb-5 aspect-video w-[calc(100%+3rem)] max-w-none object-cover"
+              />
+            )}
+           
+            <h3 className="font-display text-3xl">{project.title}</h3>
+
+            <p className="mt-3 text-sm leading-relaxed text-white/50">
+              {project.description}
+            </p>
+
+            <div className="mt-5 flex flex-wrap gap-2">
+              {project.tags.map((tag) => (
+                <span
+                  key={tag}
+                  className="border border-white/15 px-3 py-1 text-[10px] tracking-widest text-white/60"
+                >
+                  {tag}
+                </span>
+              ))}
+            </div>
+
+            <div className="mt-6 flex gap-5 text-xs tracking-widest">
+              {project.live && (
+                <a
+                  href={project.live}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="flex items-center gap-1 transition hover:text-blood"
+                >
+                  LIVE <ArrowUpRight size={14} />
+                </a>
+              )}
+              {project.github && (
+                <a
+                  href={project.github}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="flex items-center gap-2 transition hover:text-blood"
+                >
+                  <FaGithub size={14} /> CODE
+                </a>
+              )}
+            </div>
+          </div>
+        ))}
+      </div>
     </section>
-  ) : null
+  ) 
+: null
 )}
 
       {/* CONTACT */}
 <section
   id="contact"
-  className="scroll-mt-20 border-t border-white/10 bg-[#111111] px-6 py-24 md:px-12 md:py-32 lg:px-20"
+  className="scroll-mt-20 border-t border-white/10 bg-[#111111] px-6 pt-10 pb-24 md:px-12 md:pt-12 md:pb-32 lg:px-20"
 >
   <p className="mb-5 text-xs tracking-[0.3em] text-blood">
     06 — THE INTERNET IS A SMALL PLACE
@@ -730,7 +802,7 @@ className="mt-8 mx-32 flex w-fit items-center justify-center gap-5 border-b bord
       <footer className="border-t border-white/10 px-6 py-10 md:px-12 lg:px-20">
         <div className="flex flex-col justify-between gap-6 md:flex-row md:items-center">
           <a href="#home" className="font-display text-3xl">
-            THEJAGRITOO<span className="text-blood"></span>
+            @JAGRITSEN<span className="text-blood"></span>
           </a>
 
           <p className="text-xs tracking-widest text-white/40">
@@ -745,7 +817,7 @@ className="mt-8 mx-32 flex w-fit items-center justify-center gap-5 border-b bord
           </a>
         </div>
         <p className="mt-8 text-[10px] text-white/25">
-          © {new Date().getFullYear()} THEJAGRITOO. ALL RIGHTS RESERVED.
+          © {new Date().getFullYear()} JAGRITSEN. ALL RIGHTS RESERVED.
         </p>
       </footer>
     </main>
@@ -773,16 +845,16 @@ function FeatureCard({ number, title, description, id }) {
     <motion.a
       href={`#${id}`}
       whileHover={{ y: -5 }}
-      className="group relative overflow-hidden border border-white/10 bg-[#111111] p-8 transition-colors duration-300 hover:border-blood md:p-12"
+      className="group relative overflow-hidden border border-white/10 bg-[#111111] p-5 transition-colors duration-300 hover:border-blood md:p-7"
     >
       <div className="absolute -right-16 -top-16 h-40 w-40 rounded-full bg-blood/0 blur-3xl transition duration-500 group-hover:bg-blood/15" />
 
-      <div className="relative mb-12 flex items-center justify-between">
+      <div className="relative mb-5 flex items-center justify-between">
         <span className="text-xs tracking-widest text-white/40">{number}</span>
         <ArrowUpRight className="text-white/40 transition duration-300 group-hover:-translate-y-1 group-hover:translate-x-1 group-hover:text-blood" />
       </div>
 
-      <h3 className="relative font-display text-5xl transition duration-300 group-hover:text-blood md:text-6xl">
+      <h3 className="relative font-display text-3xl transition duration-300 group-hover:text-blood md:text-4xl">
         {title}
       </h3>
       <p className="relative mt-3 text-sm text-white/50">{description}</p>
