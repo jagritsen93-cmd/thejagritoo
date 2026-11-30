@@ -689,10 +689,9 @@ async function handleMovieLookup(request, env, pathname) {
     return error("TMDb API key is not configured.", 500);
   }
 
-  const headers = {
-    accept: "application/json",
-    Authorization: `Bearer ${env.TMDB_API_KEY}`
-  };
+const headers = {
+  accept: "application/json"
+};
 
   if (pathname === "/api/movies/search" && request.method === "GET") {
     const query = new URL(request.url).searchParams.get("query")?.trim();
@@ -702,6 +701,7 @@ async function handleMovieLookup(request, env, pathname) {
     }
 
     const url = new URL("https://api.themoviedb.org/3/search/movie");
+    url.searchParams.set("api_key", env.TMDB_API_KEY);
     url.searchParams.set("query", query);
     url.searchParams.set("include_adult", "false");
 
@@ -714,11 +714,13 @@ async function handleMovieLookup(request, env, pathname) {
   const match = pathname.match(/^\/api\/movies\/(\d+)$/);
 
   if (match && request.method === "GET") {
-    const response = await fetch(
-      `https://api.themoviedb.org/3/movie/${match[1]}`,
-      { headers }
-    );
+   const url = new URL(
+  `https://api.themoviedb.org/3/movie/${match[1]}`
+);
 
+url.searchParams.set("api_key", env.TMDB_API_KEY);
+
+const response = await fetch(url);
     const data = await response.json();
 
     return json(data, response.status);
