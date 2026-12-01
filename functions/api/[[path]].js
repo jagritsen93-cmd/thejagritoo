@@ -757,9 +757,13 @@ async function handleProjectAdmin(request, env, pathname) {
       id: crypto.randomUUID(),
       title: String(body.title).slice(0, 200),
       description: String(body.description || "").slice(0, 2000),
-      tags: Array.isArray(body.tags)
-        ? body.tags.slice(0, 10).map(tag => String(tag).slice(0, 40))
-        : [],
+    tags: (Array.isArray(body.tags)
+  ? body.tags
+  : String(body.tags || "").split(",")
+)
+  .map(tag => String(tag).trim().slice(0, 40))
+  .filter(Boolean)
+  .slice(0, 10),
       live: cleanUrl(body.live),
       github: cleanUrl(body.github),
       thumbnail: cleanUrl(body.thumbnail)

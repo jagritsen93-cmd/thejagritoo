@@ -81,7 +81,6 @@ const [projectForm, setProjectForm] = useState({
   tags: "",
   live: "",
   github: "",
-  thumbnail: "",
 });
   const [songs, setSongs] = useState([]);
 const [albums, setAlbums] = useState([]);
@@ -617,7 +616,6 @@ const deleteInstagramReel = async (id) => {
       tags: "",
       live: "",
       github: "",
-      thumbnail: "",
     });
 
     alert("Project added successfully!");
@@ -1239,34 +1237,6 @@ const removeFromAdminWatchlist = async (id) => {
                 placeholder="GitHub link (optional)"
                 className="w-full border border-white/10 bg-white/5 p-4 outline-none"
               />
-
-                     <div>
-  <p className="text-xs tracking-widest text-white/40">
-    THUMBNAIL (OPTIONAL)
-  </p>
-
-  <input
-    type="text"
-    value={projectForm.thumbnail}
-    onChange={(e) =>
-      setProjectForm({
-        ...projectForm,
-        thumbnail: e.target.value,
-      })
-    }
-    placeholder="/projects/boxoffice.jpg"
-    className="mt-3 w-full border border-white/10 bg-white/5 p-4 outline-none"
-  />
-
-  {projectForm.thumbnail && (
-    <img
-      src={projectForm.thumbnail}
-      alt="Thumbnail preview"
-      className="mt-3 aspect-video w-full max-w-xs object-cover"
-    />
-  )}
-</div>
-
               <button className="bg-blood px-6 py-4 text-xs tracking-widest">
                 + ADD PROJECT
               </button>

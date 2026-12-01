@@ -713,37 +713,35 @@ className="relative z-10 -mt-8 scroll-mt-20 rounded-t-[30px] bg-paper px-6 py-24
         </p>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid w-full min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {projects.map((project, index) => (
           <div
             key={project.id}
             className="border border-white/10 bg-[#111111] p-6 transition hover:border-blood"
           >
-                        {project.thumbnail && (
-              <img
-                src={project.thumbnail}
-                alt={project.title}
-                loading="lazy"
-                className="-mx-6 -mt-6 mb-5 aspect-video w-[calc(100%+3rem)] max-w-none object-cover"
-              />
-            )}
-           
+                  
             <h3 className="font-display text-3xl">{project.title}</h3>
 
             <p className="mt-3 text-sm leading-relaxed text-white/50">
               {project.description}
             </p>
 
-            <div className="mt-5 flex flex-wrap gap-2">
-              {project.tags.map((tag) => (
-                <span
-                  key={tag}
-                  className="border border-white/15 px-3 py-1 text-[10px] tracking-widest text-white/60"
-                >
-                  {tag}
-                </span>
-              ))}
-            </div>
+        <div className="mt-5 flex flex-wrap gap-2">
+  {(Array.isArray(project.tags)
+    ? project.tags
+    : (project.tags || "").split(",")
+  )
+    .map((tag) => tag.trim())
+    .filter(Boolean)
+    .map((tag) => (
+      <span
+        key={tag}
+        className="border border-white/15 px-3 py-1 text-[10px] tracking-widest text-white/60"
+      >
+        {tag}
+      </span>
+    ))}
+</div>
 
             <div className="mt-6 flex gap-5 text-xs tracking-widest">
               {project.live && (
