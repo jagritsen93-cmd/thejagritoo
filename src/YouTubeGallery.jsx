@@ -5,7 +5,7 @@ export default function YouTubeGallery() {
 const [videos, setVideos] = useState([]);
 const [playingVideo, setPlayingVideo] = useState(null);
 const [loading, setLoading] = useState(true);
-
+const [showAllVideos, setShowAllVideos] = useState(false);
 useEffect(() => {
   const fetchVideos = async () => {
     try {
@@ -63,8 +63,8 @@ useEffect(() => {
           </p>
         </div>
       ) : (
-        <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
-          {videos.map((video) => (
+       <div className="grid grid-cols-2 gap-5 md:grid-cols-3 lg:grid-cols-4 lg:gap-8">
+  {(showAllVideos ? videos : videos.slice(0, 12)).map((video) => (
             <div key={video.id} className="group">
               <div className="relative aspect-video overflow-hidden border border-white/10 bg-black">
                 {playingVideo?.id === video.id ? (
@@ -110,7 +110,17 @@ useEffect(() => {
                 </div>
               </div>
             </div>
-          ))}
+                   ))}
+
+          {videos.length > 12 && (
+            <button
+              type="button"
+              onClick={() => setShowAllVideos(!showAllVideos)}
+              className="col-span-full mx-auto mt-6 border-b border-blood pb-2 text-xs tracking-widest text-white transition hover:text-blood"
+            >
+              {showAllVideos ? "SHOW LESS" : "VIEW ALL VIDEOS"}
+            </button>
+          )}
         </div>
       )}
     </section>

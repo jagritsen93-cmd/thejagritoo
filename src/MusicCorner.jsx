@@ -19,6 +19,7 @@ export default function MusicCorner() {
   const [playingId, setPlayingId] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [showAllMusic, setShowAllMusic] = useState(false);
 
 async function fetchMusic() {
   try {
@@ -127,6 +128,7 @@ useEffect(() => {
           onClick={() => {
             setMusicType("songs");
             setPlayingId(null);
+            setShowAllMusic(false);
           }}
           className={`pb-3 text-xs tracking-[0.2em] transition ${
             musicType === "songs"
@@ -141,6 +143,7 @@ useEffect(() => {
           onClick={() => {
             setMusicType("albums");
             setPlayingId(null);
+            setShowAllMusic(false);
           }}
           className={`pb-3 text-xs tracking-[0.2em] transition ${
             musicType === "albums"
@@ -165,8 +168,8 @@ useEffect(() => {
           No {musicType} have been added yet.
         </p>
       ) : (
-        <div className="grid grid-cols-3 gap-4 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6">
-          {items.map((item, index) => {
+        <div className="grid grid-cols-4 gap-3 sm:grid-cols-5 md:grid-cols-6 lg:grid-cols-8">
+         {(showAllMusic ? items : items.slice(0, 16)).map((item, index) => {
             const videoId = getYouTubeId(item.link);
             const itemId = item.id || `${musicType}-${index}`;
            const cover = videoId
@@ -238,7 +241,17 @@ useEffect(() => {
 )}
               </div>
             );
-          })}
+                        })}
+
+          {items.length > 16 && (
+            <button
+              type="button"
+              onClick={() => setShowAllMusic(!showAllMusic)}
+              className="col-span-full mt-6 justify-self-center border-b border-[#C8102E] pb-2 text-xs tracking-widest text-white transition hover:text-[#C8102E]"
+            >
+              {showAllMusic ? "SHOW LESS" : "VIEW ALL MUSIC"}
+            </button>
+          )}
         </div>
       )}
     </section>

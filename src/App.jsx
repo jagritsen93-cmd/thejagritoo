@@ -70,12 +70,29 @@ const sections = [
 
 
 const personalFacts = [
-  "I'm an IT student who enjoys exploring technology and learning new things.",
-  "Movies are one of my favorite ways to experience different stories and worlds.",
-  "I enjoy video editing and turning creative ideas into something visual.",
-  "I'm interested in technology, creativity and experimenting with new ideas.",
-  "I enjoy exploring different things rather than sticking to just one interest.",
-  "YouTube is one of the places where I get to explore my creative side.",
+ "I'm a huge movie lover who enjoys the magic of cinema, especially first-day, first-show experiences.",
+"Thalapathy Vijay is my favourite actor, and I'd never miss a chance to watch him on the big screen.",
+"I love strong coffee and can enjoy a good cup anytime.",
+"Rom-coms have a special place in my movie collection.",
+"I'm not very picky about food. I'll probably enjoy almost anything.",
+"I prefer sitting in the middle row when watching movies in a cinema.",
+"I love the energy of a packed theatre, especially when the audience goes crazy during big scenes.",
+"People using their phones or flashlights during a movie can ruin the whole cinema experience for me.",
+"I enjoy watching trailers because they build excitement without revealing the entire story.",
+"Unexpected plot twists are one of my favourite parts of watching movies.",
+"I don't spend too much time analysing movies. I prefer to sit back and enjoy the experience.",
+"After watching a movie, I usually enjoy checking out reviews and reactions.",
+"ANIMAL is one of those movies I can watch again and again, especially for its characters and story.",
+"I enjoy intense thrillers, gangster dramas and stories with powerful characters.",
+"I dream of directing films and exploring acting someday.",
+"If I ever act in a movie, I'd love to play a fearless cop with a tragic past.",
+"I'd love to create an international film with my own unique cinematic style.",
+"My dream is to build my own production company called MADHU ENTERTAINMENTS.",
+"I'd rather create a worldwide box-office hit than simply chase awards.",
+"One of my biggest dreams is to open my own cinema hall.",
+"I imagine my cinema combining modern luxury with the nostalgia of old-school theatres.",
+"I'd love to experience a movie premiere in Hyderabad.",
+"I'd happily ask Thalapathy Vijay for a photo and probably ask him about LEO 2."
 ];
 
 function App() {
@@ -256,11 +273,49 @@ if (window.location.pathname === "/admin") {
   </div>
 )}
 
+
+{/* MOBILE GREETING */}
+<section className="md:hidden bg-[#090909] px-6 pt-0 pb-10">
+  <div className="mt-2 pt-0 border-white/10 pt-7">
+    <p className="text-[10px] tracking-[0.25em] text-[#C8102E]">
+      A RANDOM FACT ABOUT ME
+    </p>
+
+    <motion.p
+      key={randomFact}
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      className="mt-5 font-editorial text-xl italic leading-relaxed text-white/85"
+    >
+      "{randomFact}"
+    </motion.p>
+
+    <button
+      type="button"
+      onClick={() => {
+        const availableFacts = personalFacts.filter(
+          (fact) => fact !== randomFact
+        );
+        setRandomFact(
+          availableFacts[
+            Math.floor(Math.random() * availableFacts.length)
+          ]
+        );
+      }}
+      className="mt-7 mx-auto flex w-fit min-h-11 items-center gap-3 border border-[#C8102E]/70 px-4 py-3 text-[11px] tracking-[0.2em] text-white transition-colors active:bg-[#C8102E]/15"
+    >
+      SURPRISE ME
+      <ArrowUpRight size={15} className="text-[#C8102E]" />
+    </button>
+  </div>
+</section>
+
+
       {/* HERO */}
       
 <section
   id="home"
-  className="relative z-0 flex flex-col justify-center overflow-hidden bg-[#0A0A0A] px-6 pb-16 pt-10 md:min-h-[90vh] md:px-12 md:pb-24 md:pt-12 lg:px-20"
+  className="hidden md:flex relative z-0 flex-col justify-center overflow-hidden bg-[#0A0A0A] px-6 pb-16 pt-10 md:min-h-[90vh] md:px-12 md:pb-24 md:pt-12 lg:px-20"
 >
    {/* HERO IMAGES (desktop only) */}
   {!showSecondPose ? (
@@ -402,7 +457,7 @@ if (window.location.pathname === "/admin") {
         
 
 {/* LIFE DASHBOARD */}
-<section className="relative z-10 -mt-8 overflow-hidden rounded-t-[30px] border-y border-white/10 bg-[#090909] px-6 py-16 shadow-[0_-20px_50px_rgba(0,0,0,0.6)] md:-mt-10 md:rounded-t-[50px] md:px-12 md:py-20 lg:px-20">
+<section className="hidden md:block relative z-10 -mt-8 overflow-hidden rounded-t-[30px] border-y border-white/10 bg-[#090909] px-6 py-16 shadow-[0_-20px_50px_rgba(0,0,0,0.6)] md:-mt-10 md:rounded-t-[50px] md:px-12 md:py-20 lg:px-20">
   <div className="pointer-events-none absolute -right-20 top-0 h-72 w-72 rounded-full bg-blood/10 blur-[120px]" />
 
   <div className="relative grid gap-12 md:grid-cols-[1fr_1fr] md:items-center">
@@ -548,8 +603,8 @@ className="relative z-10 -mt-8 scroll-mt-20 rounded-t-[30px] bg-paper px-6 py-24
   I'm here to learn, create and make something meaningful
   along the way.
 </p>
-<div className="mt-8 flex flex-wrap gap-3">
-  {["TECHNOLOGY", "MOVIES", "MUSIC", "VIDEO EDITING", "STORYTELLING"].map((interest) => (
+<div className="mt-8 flex flex-wrap justify-center gap-3 md:justify-start">
+  {["TECHNOLOGY", "MOVIES", "MUSIC"].map((interest) => (
     <span
       key={interest}
       className="rounded-sm border border-black/25 bg-black/5 px-4 py-3 text-[10px] tracking-[0.2em] text-white/100 transition hover:border-blood hover:bg-black/10"
@@ -559,11 +614,11 @@ className="relative z-10 -mt-8 scroll-mt-20 rounded-t-[30px] bg-paper px-6 py-24
   ))}
 </div>
 
-<div className="mt-8 flex flex-wrap items-center gap-4">
+<div className="mt-8 flex w-full flex-wrap items-center justify-center gap-3 md:justify-start md:gap-4">
   <a
     href="/JagritSen_CV.pdf"
     download="JagritSen_CV.pdf"
-    className="inline-flex items-center gap-3 bg-blood px-8 py-5 text-sm tracking-widest text-white transition hover:bg-[#a00c24] hover:text-black md:px-10 md:text-base"
+    className="inline-flex items-center justify-center gap-2 bg-blood px-5 py-4 text-xs tracking-widest text-white transition hover:bg-[#a00c24] hover:text-black sm:px-8 sm:text-sm md:px-10 md:py-5 md:text-base"
   >
     DOWNLOAD MY CV
     <ArrowUpRight size={16} />
@@ -571,9 +626,10 @@ className="relative z-10 -mt-8 scroll-mt-20 rounded-t-[30px] bg-paper px-6 py-24
 
   <a
     href="#projects"
-    className="inline-flex items-center gap-3 bg-blood px-8 py-5 text-sm tracking-widest text-white transition hover:bg-[#a00c24] hover:text-black md:px-10 md:text-base"
+    className="inline-flex items-center justify-center gap-2 bg-blood px-5 py-4 text-xs tracking-widest text-white transition hover:bg-[#a00c24] hover:text-black sm:px-8 sm:text-sm md:px-10 md:py-5 md:text-base"
   >
     EXPLORE WHAT I DO
+      <ArrowUpRight size={16} />
   </a>
 </div>
           </div>
@@ -599,13 +655,13 @@ className="relative z-10 -mt-8 scroll-mt-20 rounded-t-[30px] bg-paper px-6 py-24
 
       {/* EXPLORE */}
       <div className="mb-6 h-px w-full bg-white/20" />
-<section className="px-0 pt-0 pb-4 md:px-12 md:pt-0 md:pb-6 lg:px-20">
+<section className="px-4 pt-0 pb-4 sm:px-6 md:px-12 md:pt-0 md:pb-6 lg:px-20">
               <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="mb-4 text-xs tracking-[0.3em] text-blood">
               02 — THE INTERESTS
             </p>
-            <h2 className="font-display text-4xl md:text-6xl">
+            <h2 className="font-display text-5xl leading-none tracking-tight sm:text-6xl md:text-8xl">
               MY LITTLE UNIVERSE<span className="text-blood">.</span>
             </h2>
           </div>

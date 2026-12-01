@@ -9,6 +9,7 @@ import {
 
 export default function MovieDiary() {
 const [movies, setMovies] = useState([]);
+const [showAllMovies, setShowAllMovies] = useState(false);
 const [watchlist, setWatchlist] = useState([]);
 const [search, setSearch] = useState("");
 const [filter, setFilter] = useState("ALL");
@@ -205,7 +206,7 @@ const highestRatedMovie = [...movies].sort(
       Your watchlist is empty. Discover a movie below and add it to your list.
     </p>
   ) : (
-    <div className="grid grid-cols-2 gap-5 sm:grid-cols-3 lg:grid-cols-5">
+    <div className="grid grid-cols-3 gap-x-3 gap-y-6 sm:grid-cols-4 md:grid-cols-6">
       {watchlist.map((movie) => (
         <div key={movie.id} className="group">
           <div className="relative overflow-hidden bg-white/5">
@@ -430,65 +431,82 @@ const highestRatedMovie = [...movies].sort(
       </div>
 
       {/* MOVIE GRID */}
+    
+      {/* MOVIE GRID */}
       {filteredMovies.length > 0 ? (
-        <div className="grid grid-cols-2 gap-x-4 gap-y-10 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
-          {filteredMovies.map((movie) => (
-            <article key={movie.id} className="group min-w-0">
-              <button
-                onClick={() => setSelectedMovie(movie)}
-                className="relative block w-full overflow-hidden bg-[#171717] text-left"
-              >
-                {movie.poster ? (
-                  <img
-                    src={movie.poster}
-                    alt={`${movie.title} poster`}
-                    className="aspect-[2/3] w-full object-cover transition duration-500 group-hover:scale-105"
-                    onError={(event) => {
-                      event.currentTarget.style.display = "none";
-                    }}
-                  />
-                ) : (
-                  <div className="flex aspect-[2/3] flex-col items-center justify-center bg-gradient-to-br from-[#251116] to-[#111111] p-4 text-center">
-                    <Film size={32} className="mb-4 text-blood" />
-                    <span className="font-display text-2xl text-white/80">
-                      {movie.title}
-                    </span>
-                  </div>
-                )}
+        <>
+          <div className="grid grid-cols-3 gap-x-3 gap-y-8 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+            {(showAllMovies
+              ? filteredMovies
+              : filteredMovies.slice(0, 12)
+            ).map((movie) => (
+              <article key={movie.id} className="group min-w-0">
+                <button
+                  onClick={() => setSelectedMovie(movie)}
+                  className="relative block w-full overflow-hidden bg-[#171717] text-left"
+                >
+                  {movie.poster ? (
+                    <img
+                      src={movie.poster}
+                      alt={`${movie.title} poster`}
+                      className="aspect-[2/3] w-full object-cover transition duration-500 group-hover:scale-105"
+                      onError={(event) => {
+                        event.currentTarget.style.display = "none";
+                      }}
+                    />
+                  ) : (
+                    <div className="flex aspect-[2/3] flex-col items-center justify-center bg-gradient-to-br from-[#251116] to-[#111111] p-4 text-center">
+                      <Film size={32} className="mb-4 text-blood" />
+                      <span className="font-display text-2xl text-white/80">
+                        {movie.title}
+                      </span>
+                    </div>
+                  )}
 
-                <div className="absolute inset-0 bg-black/0 transition group-hover:bg-black/20" />
+                  <div className="absolute inset-0 bg-black/0 transition group-hover:bg-black/20" />
 
-                <span className="absolute bottom-3 left-3 flex items-center gap-1 bg-black/80 px-2 py-1 text-xs">
-                  <Star size={12} className="fill-blood text-blood" />
-                  {movie.rating}/10
-                </span>
-
-                {movie.favorite && (
-                  <span className="absolute right-3 top-3 rounded-full bg-black/80 p-2 text-blood">
-                    <Heart size={15} className="fill-blood" />
+                  <span className="absolute bottom-3 left-3 flex items-center gap-1 bg-black/80 px-2 py-1 text-xs">
+                    <Star size={12} className="fill-blood text-blood" />
+                    {movie.rating}/10
                   </span>
-                )}
-              </button>
 
-              <div className="mt-3">
-  <h3 className="truncate text-sm font-semibold text-white">
-    {movie.title}
-  </h3>
+                  {movie.favorite && (
+                    <span className="absolute right-3 top-3 rounded-full bg-black/80 p-2 text-blood">
+                      <Heart size={15} className="fill-blood" />
+                    </span>
+                  )}
+                </button>
 
-  <p className="mt-1 text-xs text-white/40">
-    {movie.year || "Year unknown"}
-    {movie.genre ? ` · ${movie.genre}` : ""}
-  </p>
+                <div className="mt-3">
+                  <h3 className="truncate text-sm font-semibold text-white">
+                    {movie.title}
+                  </h3>
 
-  {movie.tmdbRating > 0 && (
-    <p className="mt-1 text-[10px] text-white/40">
-      TMDb Rating: {movie.tmdbRating.toFixed(1)}/10
-    </p>
-  )}
-</div>
-            </article>
-          ))}
-        </div>
+                  <p className="mt-1 text-xs text-white/40">
+                    {movie.year || "Year unknown"}
+                    {movie.genre ? ` · ${movie.genre}` : ""}
+                  </p>
+
+                  {movie.tmdbRating > 0 && (
+                    <p className="mt-1 text-[10px] text-white/40">
+                      TMDb Rating: {movie.tmdbRating.toFixed(1)}/10
+                    </p>
+                  )}
+                </div>
+              </article>
+            ))}
+          </div>
+
+          {filteredMovies.length > 12 && (
+            <button
+              type="button"
+              onClick={() => setShowAllMovies(!showAllMovies)}
+              className="mt-8 mx-auto block border-b border-[#C8102E] pb-2 text-xs tracking-widest text-white transition hover:text-[#C8102E]"
+            >
+              {showAllMovies ? "SHOW LESS" : "VIEW ALL MOVIES"}
+            </button>
+          )}
+        </>
       ) : (
         <div className="flex min-h-[300px] flex-col items-center justify-center border border-dashed border-white/15 px-6 text-center">
           <Clapperboard size={38} className="mb-5 text-blood" />
@@ -504,7 +522,6 @@ const highestRatedMovie = [...movies].sort(
               ? "Try another search or switch your filter."
               : "Your movie collection will appear here. Check back as the diary grows."}
           </p>
-
         </div>
       )}
 
