@@ -4,6 +4,7 @@ import { motion, useScroll, useMotionValueEvent } from "motion/react";
 import MovieDiary from "./MovieDiary";
 import MusicCorner from "./MusicCorner";
 import YouTubeGallery from "./YouTubeGallery";
+import InstagramReels from "./InstagramReels";
 import {
   ArrowDown,
   ArrowUpRight,
@@ -33,6 +34,7 @@ const navigation = [
   { name: "FILMS", href: "#films" },
   { name: "MUSIC", href: "#music" },
   { name: "YOUTUBE", href: "#youtube" },
+  {name: "INSTAGRAM", href: "#instagram" },
   { name: "PROJECTS", href: "#projects" },
 ];
 
@@ -695,7 +697,7 @@ className="relative z-10 -mt-8 scroll-mt-20 rounded-t-[30px] bg-paper px-6 py-24
       <div className="mb-12 flex flex-wrap items-end justify-between gap-6">
         <div>
           <p className="mb-4 text-xs tracking-[0.3em] text-blood">
-            05 — THINGS I'VE BUILT
+            06 — THINGS I'VE BUILT
           </p>
 
           <h2 className="font-display text-6xl md:text-8xl">
@@ -776,13 +778,15 @@ className="relative z-10 -mt-8 scroll-mt-20 rounded-t-[30px] bg-paper px-6 py-24
 : null
 )}
 
+<InstagramReels />
+
       {/* CONTACT */}
 <section
   id="contact"
   className="scroll-mt-20 border-t border-white/10 bg-[#111111] px-6 pt-10 pb-24 md:px-12 md:pt-12 md:pb-32 lg:px-20"
 >
   <p className="mb-5 text-xs tracking-[0.3em] text-blood">
-    06 — THE INTERNET IS A SMALL PLACE
+    08 — THE INTERNET IS A SMALL PLACE
   </p>
 
   <h2 className="font-display text-7xl leading-none md:text-9xl">

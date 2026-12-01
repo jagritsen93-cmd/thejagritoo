@@ -70,6 +70,10 @@ const response = await fetch("/api/recommendations", {
   fetchRecommendations();
 }, [activeSection, adminToken]);
   const [videos, setVideos] = useState([]);
+  const [instagramReels, setInstagramReels] = useState([]);
+const [instagramUrl, setInstagramUrl] = useState("");
+const [instagramTitle, setInstagramTitle] = useState("");
+const [instagramThumbnail, setInstagramThumbnail] = useState("");
   const [projects, setProjects] = useState([]);
 const [projectForm, setProjectForm] = useState({
   title: "",
@@ -79,7 +83,6 @@ const [projectForm, setProjectForm] = useState({
   github: "",
   thumbnail: "",
 });
-  const [thumbnailUploading, setThumbnailUploading] = useState(false);
   const [songs, setSongs] = useState([]);
 const [albums, setAlbums] = useState([]);
 
@@ -198,7 +201,15 @@ useEffect(() => {
 ) {
         throw new Error("Could not load website content");
       }
-const [moviesData, videosData, statusData, musicData, watchlistData, projectsData] = await Promise.all([
+const [
+  moviesData,
+  videosData,
+  statusData,
+  musicData,
+  watchlistData,
+  projectsData,
+  instagramData
+] = await Promise.all([
   moviesRes.json(),
   videosRes.json(),
   statusRes.json(),
@@ -207,15 +218,19 @@ const [moviesData, videosData, statusData, musicData, watchlistData, projectsDat
     if (!res.ok) throw new Error("Could not load Watchlist");
     return res.json();
   }),
-    fetch("/api/content/projects").then((res) => {
+  fetch("/api/content/projects").then((res) => {
     if (!res.ok) throw new Error("Could not load projects");
     return res.json();
   }),
+  fetch("/api/content/instagram").then((res) => {
+    if (!res.ok) throw new Error("Could not load Instagram Reels");
+    return res.json();
+  }),
 ]);
-
       setMovies(moviesData);
       setWatchlist(watchlistData);
       setVideos(videosData);
+      setInstagramReels(instagramData);
       setProjects(projectsData);
       setSongs(musicData.songs || []);
       setAlbums(musicData.albums || []);
@@ -462,6 +477,65 @@ const addVideo = async (e) => {
   }
 };
 
+const addInstagramReel = async (e) => {
+  e.preventDefault();
+
+  try {
+    const response = await fetch("/api/admin/instagram", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${adminToken}`,
+      },
+    body: JSON.stringify({
+  url: instagramUrl.trim(),
+  title: instagramTitle.trim(),
+  thumbnail: instagramThumbnail.trim(),
+}),
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error || "Could not save Instagram Reel.");
+    }
+
+    setInstagramReels((prev) => [data.reel, ...prev]);
+    setInstagramUrl("");
+    setInstagramTitle("");
+
+    alert("Instagram Reel saved successfully!");
+  } catch (error) {
+    alert(error.message);
+  }
+};
+
+const deleteInstagramReel = async (id) => {
+  if (!window.confirm("Remove this Instagram Reel?")) return;
+
+  try {
+    const response = await fetch(`/api/admin/instagram/${id}`, {
+      method: "DELETE",
+      headers: {
+        Authorization: `Bearer ${adminToken}`,
+      },
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error || "Could not delete Instagram Reel.");
+    }
+
+    setInstagramReels((prev) =>
+      prev.filter((reel) => reel.id !== id)
+    );
+
+    alert("Instagram Reel removed!");
+  } catch (error) {
+    alert(error.message);
+  }
+};
 
  const deleteVideo = async (id) => {
   if (!window.confirm("Delete this video?")) return;
@@ -549,37 +623,6 @@ const addVideo = async (e) => {
     alert("Project added successfully!");
   } catch (error) {
     alert(error.message);
-  }
-};
-
-const uploadThumbnail = async (file) => {
-  if (!file) return;
-
-  setThumbnailUploading(true);
-
-  try {
-    const response = await fetch("/api/admin/upload", {
-      method: "POST",
-      headers: {
-        "Content-Type": file.type,
-        Authorization: `Bearer ${adminToken}`,
-      },
-      body: file,
-    });
-
-    const data = await response.json().catch(() => ({}));
-
-    if (!response.ok) {
-      throw new Error(
-        data.error || "Image must be PNG, JPG, WEBP or GIF, under 5MB."
-      );
-    }
-
-    setProjectForm((prev) => ({ ...prev, thumbnail: data.url }));
-  } catch (error) {
-    alert(error.message);
-  } finally {
-    setThumbnailUploading(false);
   }
 };
 
@@ -837,6 +880,7 @@ const removeFromAdminWatchlist = async (id) => {
  const sections = [
   "OVERVIEW",
   "YOUTUBE",
+  "INSTAGRAM",
   "MOVIE DIARY",
   "PROJECTS",
   "WATCHLIST",
@@ -1027,6 +1071,107 @@ const removeFromAdminWatchlist = async (id) => {
           </>
         )}
 
+        {activeSection === "INSTAGRAM" && (
+  <>
+    <p className="text-xs tracking-[0.3em] text-blood">
+      CONTENT MANAGEMENT
+    </p>
+
+    <h2 className="mt-4 font-display text-6xl">
+      INSTAGRAM<span className="text-blood">.</span>
+    </h2>
+
+    <p className="mt-3 text-white/40">
+      Save and manage your favourite Instagram Reels.
+    </p>
+
+    <form
+      onSubmit={addInstagramReel}
+      className="mt-10 max-w-2xl space-y-4 border border-white/10 p-6"
+    >
+      <h3 className="font-display text-2xl">SAVE A REEL</h3>
+
+      <input
+        required
+        type="url"
+        value={instagramUrl}
+        onChange={(e) => setInstagramUrl(e.target.value)}
+        placeholder="Paste Instagram Reel URL"
+        className="w-full border border-white/10 bg-white/5 p-4 outline-none"
+      />
+
+      <input
+        value={instagramTitle}
+        onChange={(e) => setInstagramTitle(e.target.value)}
+        placeholder="Reel title (optional)"
+        className="w-full border border-white/10 bg-white/5 p-4 outline-none"
+      />
+
+      <input
+  type="url"
+  value={instagramThumbnail}
+  onChange={(e) => setInstagramThumbnail(e.target.value)}
+  placeholder="Thumbnail image URL (optional)"
+  className="w-full border border-white/10 bg-white/5 p-4 outline-none"
+/>
+
+      <button className="bg-blood px-6 py-4 text-xs tracking-widest">
+        + SAVE REEL
+      </button>
+    </form>
+
+    <div className="mt-14">
+      <h3 className="font-display text-3xl">
+        SAVED REELS ({instagramReels.length})
+      </h3>
+
+      {instagramReels.length === 0 ? (
+        <p className="mt-6 text-white/40">
+          No Instagram Reels saved yet.
+        </p>
+      ) : (
+        <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {instagramReels.map((reel) => (
+           <div
+  key={reel.id}
+  className="border border-white/10 p-5"
+>
+  {reel.thumbnail && (
+    <img
+      src={reel.thumbnail}
+      alt={reel.title}
+      className="mb-4 aspect-[9/16] w-full object-cover"
+    />
+  )}
+
+  <p className="font-display text-xl">
+    {reel.title}
+  </p>
+
+              <a
+                href={reel.url}
+                target="_blank"
+                rel="noreferrer"
+                className="mt-3 block break-all text-xs text-white/40 hover:text-blood"
+              >
+                {reel.url}
+              </a>
+
+              <button
+                type="button"
+                onClick={() => deleteInstagramReel(reel.id)}
+                className="mt-5 text-xs tracking-widest text-blood hover:text-white"
+              >
+                DELETE REEL ×
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  </>
+)}
+
 
         {activeSection === "PROJECTS" && (
           <>
@@ -1095,31 +1240,32 @@ const removeFromAdminWatchlist = async (id) => {
                 className="w-full border border-white/10 bg-white/5 p-4 outline-none"
               />
 
-                            <div>
-                <p className="text-xs tracking-widest text-white/40">
-                  THUMBNAIL (OPTIONAL)
-                </p>
+                     <div>
+  <p className="text-xs tracking-widest text-white/40">
+    THUMBNAIL (OPTIONAL)
+  </p>
 
-                <input
-                  key={projectForm.thumbnail}
-                  type="file"
-                  accept="image/png,image/jpeg,image/webp,image/gif"
-                  onChange={(e) => uploadThumbnail(e.target.files[0])}
-                  className="mt-3 block w-full text-sm text-white/60 file:mr-4 file:border-0 file:bg-blood file:px-4 file:py-3 file:text-xs file:tracking-widest file:text-white"
-                />
+  <input
+    type="text"
+    value={projectForm.thumbnail}
+    onChange={(e) =>
+      setProjectForm({
+        ...projectForm,
+        thumbnail: e.target.value,
+      })
+    }
+    placeholder="/projects/boxoffice.jpg"
+    className="mt-3 w-full border border-white/10 bg-white/5 p-4 outline-none"
+  />
 
-                {thumbnailUploading && (
-                  <p className="mt-2 text-xs text-white/40">Uploading...</p>
-                )}
-
-                {projectForm.thumbnail && (
-                  <img
-                    src={projectForm.thumbnail}
-                    alt="Thumbnail preview"
-                    className="mt-3 aspect-video w-full max-w-xs object-cover"
-                  />
-                )}
-              </div>
+  {projectForm.thumbnail && (
+    <img
+      src={projectForm.thumbnail}
+      alt="Thumbnail preview"
+      className="mt-3 aspect-video w-full max-w-xs object-cover"
+    />
+  )}
+</div>
 
               <button className="bg-blood px-6 py-4 text-xs tracking-widest">
                 + ADD PROJECT
@@ -1757,6 +1903,7 @@ placeholder={
 
 {activeSection !== "OVERVIEW" &&
 activeSection !== "YOUTUBE" &&
+activeSection !== "INSTAGRAM" &&
 activeSection !== "MOVIE DIARY" &&
 activeSection !== "WATCHLIST" &&
 activeSection !== "MOVIE RECOMMENDATIONS" &&

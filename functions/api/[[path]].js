@@ -245,6 +245,10 @@ async function handlePublicApi(request, env, pathname) {
     return json(await getItems(db, "videos"));
   }
 
+  if (method === "GET" && pathname === "/api/content/instagram") {
+  return json(await getItems(db, "instagram"));
+}
+
   if (method === "GET" && pathname === "/api/content/watchlist") {
     return json(await getItems(db, "watchlist"));
   }
@@ -459,6 +463,107 @@ async function handleVideoAdmin(request, env, pathname) {
     );
 
     if (!deleted) return error("Video not found.", 404);
+
+    return json({ success: true });
+  }
+
+  return null;
+}
+
+async function handleInstagramAdmin(request, env, pathname) {
+  const db = env.thejagritoo_db;
+  const method = request.method;
+
+  if (method === "POST" && pathname === "/api/admin/instagram") {
+    const body = await readBody(request);
+
+    if (!body || !String(body.url || "").trim()) {
+      return error("Instagram Reel URL is required.");
+    }
+
+    let url;
+
+    try {
+      const parsed = new URL(String(body.url).trim());
+
+      if (
+        !["instagram.com", "www.instagram.com"].includes(parsed.hostname) ||
+       !(
+  parsed.pathname.startsWith("/reel/") ||
+  parsed.pathname.startsWith("/p/")
+)
+      ) {
+        return error("Please provide a valid Instagram Reel URL.");
+      }
+
+    url = `https://www.instagram.com${parsed.pathname.replace(/\/+$/, "")}/`;
+    } catch {
+      return error("Invalid Instagram URL.");
+    }
+
+    const reels = await getItems(db, "instagram");
+
+    if (reels.some(reel => reel.url === url)) {
+      return error("This Reel is already saved.", 409);
+    }
+
+   let fetchedTitle = "";
+let fetchedThumbnail = "";
+
+try {
+  const instagramResponse = await fetch(url, {
+    headers: {
+      "User-Agent":
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36",
+      Accept: "text/html",
+    },
+  });
+
+  if (instagramResponse.ok) {
+    const html = await instagramResponse.text();
+
+    const getMeta = (property) => {
+      const tags = html.match(/<meta\b[^>]*>/gi) || [];
+
+      const tag = tags.find((item) =>
+        new RegExp(
+          `(?:property|name)=["']${property}["']`,
+          "i"
+        ).test(item)
+      );
+
+      return tag?.match(/\bcontent=["']([^"']*)["']/i)?.[1] || "";
+    };
+
+    fetchedTitle = getMeta("og:title");
+    fetchedThumbnail = getMeta("og:image");
+  }
+} catch (error) {
+  console.log("Instagram metadata unavailable:", error.message);
+}
+
+const reel = {
+  id: crypto.randomUUID(),
+  url,
+  title: String(body.title || fetchedTitle || "Saved Post").slice(0, 200),
+  thumbnail: String(body.thumbnail || fetchedThumbnail || "").trim()
+};
+
+    await saveItem(db, "instagram", reel, -Date.now());
+
+    return json({ success: true, reel }, 201);
+  }
+
+  const match = pathname.match(/^\/api\/admin\/instagram\/([^/]+)$/);
+
+  if (method === "DELETE" && match) {
+    const deleted = await deleteItem(
+      db,
+      "instagram",
+      decodeURIComponent(match[1])
+    );
+
+    if (!deleted) return error("Instagram Reel not found.", 404);
 
     return json({ success: true });
   }
@@ -846,6 +951,7 @@ export async function onRequest(context) {
         handleAdminApi,
         handleMovieAdmin,
         handleVideoAdmin,
+        handleInstagramAdmin,
         handleMusicAdmin,
         handleStatusAdmin,
         handleWatchlistAdmin,
