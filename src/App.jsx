@@ -372,10 +372,7 @@ if (window.location.pathname === "/admin") {
     <div className="mb-8 flex flex-wrap items-center gap-4">
       <span className="h-2 w-2 rounded-full bg-[#C8102E]" />
       <span className="text-[10px] tracking-[0.25em] text-white/100">
-        THE PARADISE OF JAGRIT SEN
-      </span>
-      <span className="text-[10px] tracking-widest text-white/70">
-        — SINCE 2007
+        who knows maybe i'm just being delusional
       </span>
     </div>
 
